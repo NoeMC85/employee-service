@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EmployeeController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">employee-service</a> &gt; <a href="index.source.html" class="el_package">com.example.employee.controller</a> &gt; <span class="el_source">EmployeeController.java</span></div><h1>EmployeeController.java</h1><pre class="source lang-java linenums">package com.example.employee.controller;
+
+import com.example.employee.dto.*;
+import com.example.employee.service.EmployeeService;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.http.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/employees&quot;)
+public class EmployeeController {
+    private final EmployeeService service;
+
+<span class="nc" id="L16">    public EmployeeController(EmployeeService service) {</span>
+<span class="nc" id="L17">        this.service = service;</span>
+<span class="nc" id="L18">    }</span>
+
+    @GetMapping
+    public List&lt;EmployeeResponse&gt; list(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+<span class="nc" id="L22">        return service.list(page, size);</span>
+    }
+
+    @GetMapping(&quot;/{id}&quot;)
+    public EmployeeResponse get(@PathVariable Long id) {
+<span class="nc" id="L27">        return service.get(id);</span>
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public List&lt;EmployeeResponse&gt; create(@RequestBody JsonNode body) {
+<span class="nc" id="L33">        return service.create(body);</span>
+    }
+
+    @PutMapping(&quot;/{id}&quot;)
+    public EmployeeResponse update(@PathVariable Long id, @RequestBody JsonNode body) {
+<span class="nc" id="L38">        return service.update(id, body);</span>
+    }
+
+    @DeleteMapping(&quot;/{id}&quot;)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+<span class="nc" id="L44">        service.delete(id);</span>
+<span class="nc" id="L45">    }</span>
+
+    @GetMapping(&quot;/search&quot;)
+    public List&lt;EmployeeResponse&gt; search(@RequestParam String name) {
+<span class="nc" id="L49">        return service.search(name);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

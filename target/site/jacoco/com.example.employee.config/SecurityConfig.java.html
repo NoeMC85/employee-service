@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">employee-service</a> &gt; <a href="index.source.html" class="el_package">com.example.employee.config</a> &gt; <span class="el_source">SecurityConfig.java</span></div><h1>SecurityConfig.java</h1><pre class="source lang-java linenums">
+package com.example.employee.config;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+<span class="nc" id="L20">public class SecurityConfig {</span>
+
+    private static final String ROLE_ADMIN = &quot;ADMIN&quot;;
+    private static final String ROLE_READER = &quot;READER&quot;;
+    private static final int MIN_PASSWORD_LENGTH = 12;
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+<span class="nc" id="L28">        return new BCryptPasswordEncoder();</span>
+    }
+
+    @Bean
+    public UserDetailsService users(
+            @Value(&quot;${app.reader-password}&quot;) String readerPassword,
+            @Value(&quot;${app.admin-password}&quot;) String adminPassword,
+            PasswordEncoder passwordEncoder) {
+
+<span class="nc" id="L37">        validatePassword(readerPassword);</span>
+<span class="nc" id="L38">        validatePassword(adminPassword);</span>
+
+<span class="nc" id="L40">        UserDetails reader = User.withUsername(&quot;reader&quot;)</span>
+<span class="nc" id="L41">                .password(passwordEncoder.encode(readerPassword))</span>
+<span class="nc" id="L42">                .roles(ROLE_READER)</span>
+<span class="nc" id="L43">                .build();</span>
+
+<span class="nc" id="L45">        UserDetails admin = User.withUsername(&quot;admin&quot;)</span>
+<span class="nc" id="L46">                .password(passwordEncoder.encode(adminPassword))</span>
+<span class="nc" id="L47">                .roles(ROLE_ADMIN)</span>
+<span class="nc" id="L48">                .build();</span>
+
+<span class="nc" id="L50">        return new InMemoryUserDetailsManager(reader, admin);</span>
+    }
+
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider(
+            UserDetailsService userDetailsService,
+            PasswordEncoder passwordEncoder) {
+
+<span class="nc" id="L58">        DaoAuthenticationProvider provider =</span>
+                new DaoAuthenticationProvider();
+
+<span class="nc" id="L61">        provider.setUserDetailsService(userDetailsService);</span>
+<span class="nc" id="L62">        provider.setPasswordEncoder(passwordEncoder);</span>
+
+<span class="nc" id="L64">        return provider;</span>
+    }
+
+    @Bean
+    public SecurityFilterChain filter(
+            HttpSecurity http,
+            DaoAuthenticationProvider authenticationProvider)
+            throws Exception {
+
+<span class="nc" id="L73">        http</span>
+<span class="nc" id="L74">                .authenticationProvider(authenticationProvider)</span>
+<span class="nc" id="L75">                .csrf().disable()</span>
+<span class="nc" id="L76">                .sessionManagement()</span>
+<span class="nc" id="L77">                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)</span>
+<span class="nc" id="L78">                .and()</span>
+<span class="nc" id="L79">                .authorizeRequests()</span>
+<span class="nc" id="L80">                .antMatchers(</span>
+                        &quot;/actuator/health&quot;,
+                        &quot;/actuator/health/**&quot;
+<span class="nc" id="L83">                ).permitAll()</span>
+
+<span class="nc" id="L85">                .antMatchers(</span>
+                        HttpMethod.GET,
+                        &quot;/employees&quot;,
+                        &quot;/employees/**&quot;
+<span class="nc" id="L89">                ).hasAnyRole(ROLE_READER, ROLE_ADMIN)</span>
+
+<span class="nc" id="L91">                .antMatchers(</span>
+                        &quot;/employees&quot;,
+                        &quot;/employees/**&quot;
+<span class="nc" id="L94">                ).hasRole(ROLE_ADMIN)</span>
+
+<span class="nc" id="L96">                .antMatchers(</span>
+                        &quot;/swagger-ui/**&quot;,
+                        &quot;/swagger-ui.html&quot;,
+                        &quot;/v3/api-docs/**&quot;
+<span class="nc" id="L100">                ).hasRole(ROLE_ADMIN)</span>
+
+<span class="nc" id="L102">                .anyRequest().denyAll()</span>
+<span class="nc" id="L103">                .and()</span>
+<span class="nc" id="L104">                .httpBasic();</span>
+
+<span class="nc" id="L106">        return http.build();</span>
+    }
+
+    private void validatePassword(String password) {
+<span class="nc bnc" id="L110" title="All 2 branches missed.">        if (password == null ||</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">                password.length() &lt; MIN_PASSWORD_LENGTH) {</span>
+
+<span class="nc" id="L113">            throw new IllegalArgumentException(</span>
+                    &quot;Passwords must contain at least 12 characters&quot;
+            );
+        }
+<span class="nc" id="L117">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

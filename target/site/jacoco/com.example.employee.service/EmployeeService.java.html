@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EmployeeService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">employee-service</a> &gt; <a href="index.source.html" class="el_package">com.example.employee.service</a> &gt; <span class="el_source">EmployeeService.java</span></div><h1>EmployeeService.java</h1><pre class="source lang-java linenums">package com.example.employee.service;
+
+import com.example.employee.dto.*;
+import com.example.employee.model.Employee;
+import com.example.employee.repository.EmployeeRepository;
+import com.example.employee.error.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
+
+import java.time.*;
+import java.util.*;
+import javax.validation.Validator;
+
+import com.fasterxml.jackson.databind.*;
+import com.fasterxml.jackson.core.JsonProcessingException;
+
+@Service
+@Transactional(readOnly = true)
+public class EmployeeService {
+    private static final int MAX_BATCH = 100;
+    private final EmployeeRepository repository;
+    private final Validator validator;
+    private final ObjectMapper mapper;
+
+<span class="fc" id="L27">    public EmployeeService(EmployeeRepository repository, Validator validator, ObjectMapper mapper) {</span>
+<span class="fc" id="L28">        this.repository = repository;</span>
+<span class="fc" id="L29">        this.validator = validator;</span>
+<span class="fc" id="L30">        this.mapper = mapper;</span>
+<span class="fc" id="L31">    }</span>
+
+    private Employee find(Long id) {
+<span class="fc" id="L34">        return repository.findById(id).orElseThrow(() -&gt; new EmployeeNotFoundException(id));</span>
+    }
+
+    private EmployeeResponse response(Employee e) {
+<span class="fc" id="L38">        return new EmployeeResponse(e.getId(), e.getFirstName(), e.getSecondName(), e.getLastName(), e.getMotherLastName(), Period.between(e.getBirthDate(), LocalDate.now(ZoneOffset.UTC)).getYears(), e.getGender(), e.getBirthDate(), e.getPosition(), e.getCreatedAt(), e.getActive());</span>
+    }
+
+    private EmployeeRequest decode(JsonNode node) {
+<span class="pc bpc" id="L42" title="2 of 4 branches missed.">        if (node == null || !node.isObject()) throw new InvalidRequestException(&quot;Expected an employee object&quot;);</span>
+        try {
+<span class="fc" id="L44">            EmployeeRequest request = mapper.treeToValue(node, EmployeeRequest.class);</span>
+<span class="fc" id="L45">            var errors = validator.validate(request);</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">            if (!errors.isEmpty())</span>
+<span class="fc" id="L47">                throw new InvalidRequestException(errors.stream().map(v -&gt; v.getPropertyPath() + &quot;: &quot; + v.getMessage()).sorted().reduce((a, b) -&gt; a + &quot;; &quot; + b).orElse(&quot;Invalid employee&quot;));</span>
+<span class="fc" id="L48">            return request;</span>
+<span class="nc" id="L49">        } catch (JsonProcessingException ex) {</span>
+<span class="nc" id="L50">            throw new InvalidRequestException(&quot;Invalid employee fields or date format&quot;);</span>
+        }
+    }
+
+    public List&lt;EmployeeResponse&gt; list(Integer page, Integer size) {
+<span class="nc bnc" id="L55" title="All 4 branches missed.">        if (page == null &amp;&amp; size == null)</span>
+<span class="nc" id="L56">            return repository.findAll(Sort.by(&quot;id&quot;)).stream().map(this::response).toList();</span>
+<span class="nc bnc" id="L57" title="All 4 branches missed.">        int p = page == null ? 0 : page, s = size == null ? 20 : size;</span>
+<span class="nc bnc" id="L58" title="All 6 branches missed.">        if (p &lt; 0 || s &lt; 1 || s &gt; 100) throw new InvalidRequestException(&quot;Invalid pagination&quot;);</span>
+<span class="nc" id="L59">        return repository.findAll(PageRequest.of(p, s, Sort.by(&quot;id&quot;))).stream().map(this::response).toList();</span>
+    }
+
+    public EmployeeResponse get(Long id) {
+<span class="nc" id="L63">        return response(find(id));</span>
+    }
+
+    @Transactional
+    public List&lt;EmployeeResponse&gt; create(JsonNode body) {
+<span class="fc" id="L68">        List&lt;Employee&gt; employees = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (body.isArray()) {</span>
+<span class="nc bnc" id="L70" title="All 4 branches missed.">            if (body.size() == 0 || body.size() &gt; MAX_BATCH)</span>
+<span class="nc" id="L71">                throw new InvalidRequestException(&quot;Batch must contain 1 to 100 employees&quot;);</span>
+<span class="pc" id="L72">            body.forEach(n -&gt; employees.add(new Employee(decode(n))));</span>
+<span class="fc" id="L73">        } else employees.add(new Employee(decode(body)));</span>
+<span class="fc" id="L74">        return repository.saveAllAndFlush(employees).stream().map(this::response).toList();</span>
+    }
+
+    @Transactional
+    public EmployeeResponse update(Long id, JsonNode body) {
+<span class="fc" id="L79">        Employee e = find(id);</span>
+<span class="pc bpc" id="L80" title="2 of 4 branches missed.">        if (!body.isObject() || body.isEmpty()) throw new InvalidRequestException(&quot;Expected non-empty update object&quot;);</span>
+<span class="fc" id="L81">        var merged = mapper.valueToTree(new EmployeeRequest(e.getFirstName(), e.getSecondName(), e.getLastName(), e.getMotherLastName(), e.getGender(), e.getBirthDate(), e.getPosition(), e.getActive()));</span>
+<span class="fc" id="L82">        body.fields().forEachRemaining(entry -&gt; ((com.fasterxml.jackson.databind.node.ObjectNode) merged).set(entry.getKey(), entry.getValue()));</span>
+<span class="fc" id="L83">        e.apply(decode(merged));</span>
+<span class="fc" id="L84">        return response(repository.saveAndFlush(e));</span>
+    }
+
+    @Transactional
+    public void delete(Long id) {
+<span class="fc" id="L89">        repository.delete(find(id));</span>
+<span class="fc" id="L90">        repository.flush();</span>
+<span class="fc" id="L91">    }</span>
+
+    public List&lt;EmployeeResponse&gt; search(String name) {
+<span class="pc bpc" id="L94" title="4 of 6 branches missed.">        if (name == null || name.isBlank() || name.length() &gt; 80)</span>
+<span class="fc" id="L95">            throw new InvalidRequestException(&quot;Invalid search name&quot;);</span>
+<span class="nc" id="L96">        return repository.findByFirstNameContainingIgnoreCaseOrSecondNameContainingIgnoreCaseOrderByIdAsc(name.trim(), name.trim()).stream().map(this::response).toList();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
