@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">employee-service</a> &gt; <a href="index.source.html" class="el_package">com.example.employee.error</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package com.example.employee.error;
+
+import org.springframework.web.bind.annotation.*;
+import org.springframework.http.*;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.dao.*;
+
+import java.time.Instant;
+
+import org.slf4j.*;
+
+@RestControllerAdvice
+<span class="nc" id="L15">public class GlobalExceptionHandler {</span>
+<span class="nc" id="L16">    private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);</span>
+
+<span class="nc" id="L18">    public record ApiError(int status, String message, Instant timestamp) {</span>
+    }
+
+    private ResponseEntity&lt;ApiError&gt; error(HttpStatus status, String message) {
+<span class="nc" id="L22">        return ResponseEntity.status(status).body(new ApiError(status.value(), message, Instant.now()));</span>
+    }
+
+    @ExceptionHandler(EmployeeNotFoundException.class)
+    public ResponseEntity&lt;ApiError&gt; notFound(EmployeeNotFoundException ex) {
+<span class="nc" id="L27">        return error(HttpStatus.NOT_FOUND, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity&lt;ApiError&gt; invalid(InvalidRequestException ex) {
+<span class="nc" id="L32">        return error(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity&lt;ApiError&gt; malformed(Exception ex) {
+<span class="nc" id="L37">        return error(HttpStatus.BAD_REQUEST, &quot;Malformed request&quot;);</span>
+    }
+
+    @ExceptionHandler({OptimisticLockingFailureException.class, DataIntegrityViolationException.class})
+    public ResponseEntity&lt;ApiError&gt; conflict(Exception ex) {
+<span class="nc" id="L42">        return error(HttpStatus.CONFLICT, &quot;Conflicting data or concurrent modification&quot;);</span>
+    }
+
+    @ExceptionHandler({DataAccessResourceFailureException.class, org.springframework.transaction.CannotCreateTransactionException.class})
+    public ResponseEntity&lt;ApiError&gt; unavailable(Exception ex) {
+<span class="nc" id="L47">        return error(HttpStatus.SERVICE_UNAVAILABLE, &quot;Persistence temporarily unavailable&quot;);</span>
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;ApiError&gt; unexpected(Exception ex) {
+<span class="nc" id="L52">        LOG.error(&quot;Unexpected error type: {}&quot;, ex.getClass().getSimpleName());</span>
+<span class="nc" id="L53">        return error(HttpStatus.INTERNAL_SERVER_ERROR, &quot;Internal server error&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

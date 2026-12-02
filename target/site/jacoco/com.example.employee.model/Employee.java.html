@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Employee.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">employee-service</a> &gt; <a href="index.source.html" class="el_package">com.example.employee.model</a> &gt; <span class="el_source">Employee.java</span></div><h1>Employee.java</h1><pre class="source lang-java linenums">package com.example.employee.model;
+
+import javax.persistence.*;
+import java.time.*;
+
+import com.example.employee.dto.EmployeeRequest;
+
+@Entity
+@Table(name = &quot;employees&quot;)
+public class Employee {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Version
+    private Long version;
+    @Column(name = &quot;first_name&quot;, nullable = false, length = 60)
+    private String firstName;
+    @Column(name = &quot;second_name&quot;, length = 60)
+    private String secondName;
+    @Column(name = &quot;last_name&quot;, nullable = false, length = 60)
+    private String lastName;
+    @Column(name = &quot;mother_last_name&quot;, length = 60)
+    private String motherLastName;
+    @Enumerated(EnumType.STRING)
+    @Column(name = &quot;gender&quot;, nullable = false, length = 20)
+    private Gender gender;
+    @Column(name = &quot;birth_date&quot;, nullable = false)
+    private LocalDate birthDate;
+    @Column(name = &quot;position&quot;, nullable = false, length = 80)
+    private String position;
+    @Column(name = &quot;created_at&quot;,nullable = false, updatable = false)
+    private Instant createdAt;
+    @Column(name = &quot;active&quot;, nullable = false)
+    private Boolean active;
+
+<span class="nc" id="L36">    protected Employee() {</span>
+<span class="nc" id="L37">    }</span>
+
+<span class="fc" id="L39">    public Employee(EmployeeRequest request) {</span>
+<span class="fc" id="L40">        apply(request);</span>
+<span class="fc" id="L41">    }</span>
+
+    @PrePersist
+    void initialize() {
+<span class="nc" id="L45">        createdAt = Instant.now();</span>
+<span class="nc" id="L46">    }</span>
+
+    public void apply(EmployeeRequest request) {
+<span class="fc" id="L49">        this.firstName = request.firstName();</span>
+<span class="fc" id="L50">        this.secondName = request.secondName();</span>
+<span class="fc" id="L51">        this.lastName = request.lastName();</span>
+<span class="fc" id="L52">        this.motherLastName = request.maternalLastName();</span>
+<span class="fc" id="L53">        this.gender = request.gender();</span>
+<span class="fc" id="L54">        this.birthDate = request.birthDate();</span>
+<span class="fc" id="L55">        this.position = request.position();</span>
+<span class="fc" id="L56">        this.active = request.active();</span>
+<span class="fc" id="L57">    }</span>
+
+    public Long getId() {
+<span class="fc" id="L60">        return id;</span>
+    }
+
+    public Instant getCreatedAt() {
+<span class="fc" id="L64">        return createdAt;</span>
+    }
+
+    public String getFirstName() {
+<span class="fc" id="L68">        return firstName;</span>
+    }
+
+    public String getSecondName() {
+<span class="fc" id="L72">        return secondName;</span>
+    }
+
+    public String getLastName() {
+<span class="fc" id="L76">        return lastName;</span>
+    }
+
+    public String getMotherLastName() {
+<span class="fc" id="L80">        return motherLastName;</span>
+    }
+
+    public Gender getGender() {
+<span class="fc" id="L84">        return gender;</span>
+    }
+
+    public LocalDate getBirthDate() {
+<span class="fc" id="L88">        return birthDate;</span>
+    }
+
+    public String getPosition() {
+<span class="fc" id="L92">        return position;</span>
+    }
+
+    public Boolean getActive() {
+<span class="fc" id="L96">        return active;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
